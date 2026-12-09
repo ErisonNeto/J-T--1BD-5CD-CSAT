@@ -174,10 +174,10 @@ def main():
     for f in paths:
         if not f.is_file():raise FileNotFoundError(f'Arquivo não encontrado: {f}')
     als=aliases();gr,rm=read_gest(paths[0],als);gmap={x[0]:x for x in gr}
-    r1,b1=load1(paths[1],als,'2026-11-29')
-    r5,b5=load5(paths[2],als,rm,'2026-11-30')
-    rc,bc=loadcsat(paths[3],gmap,als,2026,48)
-    print(f'Arquivos lidos. Gestão {len(gr):,}; 1BD até 29/11 {len(r1):,}; 5CD até 30/11 {len(r5):,}; CSAT até W48/2026 {len(rc):,}.')
+    r1,b1=load1(paths[1],als,'2026-12-06')
+    r5,b5=load5(paths[2],als,rm,'2026-12-08')
+    rc,bc=loadcsat(paths[3],gmap,als,2026,50)
+    print(f'Arquivos lidos. Gestão {len(gr):,}; 1BD até 06/12 {len(r1):,}; 5CD até 08/12 {len(r5):,}; CSAT até W50/2026 {len(rc):,}.')
     if b1 or b5 or bc:print('Avisos de linhas ignoradas:',dict(b1),dict(b5),dict(bc))
     if not a.aplicar:print('Prévia apenas. Nada enviado.');return
     if a.confirmar_banco!='jt_indicadores':raise RuntimeError('Confirme com --confirmar-banco jt_indicadores.')
