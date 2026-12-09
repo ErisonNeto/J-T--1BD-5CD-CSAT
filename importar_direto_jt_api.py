@@ -49,7 +49,7 @@ def scalar(url,key,sql,params=None):
     if not rs:return None
     return next(iter(rs[0].values())) if isinstance(rs[0],dict) else rs[0][0]
 
-def send(url,key,table,columns,records,keycol,apply,create=False,batch=200):
+def send(url,key,table,columns,records,keycol,apply,create=False,batch=500):
     if not apply:
         print(f'PRÉVIA {table}: {len(records):,} registros; sem gravação.')
         return
@@ -59,6 +59,10 @@ def send(url,key,table,columns,records,keycol,apply,create=False,batch=200):
              'registros':[dict(zip(columns,row)) for row in part],
              'criar_tabela':create and start==0,'adicionar_colunas':False})
         print(f'  {table}: {min(start+batch,len(records)):,}/{len(records):,}',flush=True)
+    final=scalar(url,key,f'SELECT COUNT(*) AS n FROM public.{table}')
+    if int(final or 0)<len(records):
+        raise RuntimeError(f'Conferência {table} falhou: destino {final}, arquivo {len(records)}.')
+    print(f'  conferência {table}: {int(final):,} linhas no destino',flush=True)
 
 def aliases():
     p=ROOT/'aliases.json'
@@ -163,7 +167,9 @@ def main():
     p.add_argument('--csat',default='dados/CSAT_GP_08_12_2026.xlsx')
     p.add_argument('--aplicar',action='store_true')
     p.add_argument('--confirmar-banco',default='')
+    p.add_argument('--lote',type=int,default=500)
     a=p.parse_args()
+    if not 10<=a.lote<=1000:raise RuntimeError('--lote deve ficar entre 10 e 1000.')
     paths=[ROOT/x for x in (a.gestao,a.f1,a.f5,a.csat)]
     for f in paths:
         if not f.is_file():raise FileNotFoundError(f'Arquivo não encontrado: {f}')
@@ -182,10 +188,10 @@ def main():
     for table in ('jt_1bd_gestao','jt_1bd_registros','jt_5cd_registros','jt_csat_registros'):
         exists=scalar(url,key,"SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema='public' AND table_name=%s",[table])
         present[table]=bool(int(exists or 0))
-    send(url,key,'jt_1bd_gestao',COL_G,gr,'base_chave',True,not present['jt_1bd_gestao'])
-    send(url,key,'jt_1bd_registros',COL_1,r1,'id',True,not present['jt_1bd_registros'])
-    send(url,key,'jt_5cd_registros',COL_5,r5,'id',True,not present['jt_5cd_registros'])
-    send(url,key,'jt_csat_registros',COL_C,rc,'id',True,not present['jt_csat_registros'])
+    send(url,key,'jt_1bd_gestao',COL_G,gr,'base_chave',True,not present['jt_1bd_gestao'],a.lote)
+    send(url,key,'jt_1bd_registros',COL_1,r1,'id',True,not present['jt_1bd_registros'],a.lote)
+    send(url,key,'jt_5cd_registros',COL_5,r5,'id',True,not present['jt_5cd_registros'],a.lote)
+    send(url,key,'jt_csat_registros',COL_C,rc,'id',True,not present['jt_csat_registros'],a.lote)
     print('CARGA DIRETA JT_API CONCLUÍDA.')
 if __name__=='__main__':
     try:main()
