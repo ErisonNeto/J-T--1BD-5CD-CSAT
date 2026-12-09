@@ -137,7 +137,7 @@ def loadcsat(path,gest,als,cutyear,cutweek):
                 if normalizar(r.get(c,''))!=h:raise RuntimeError(f'CSAT: cabeçalho {c} inesperado.')
             continue
         rawweek=str(r.get('D') or '').strip()
-        m=re.match(r'^W\\s*(\\d{1,2})',rawweek,re.I)
+        m=re.match(r'^W\s*(\d{1,2})',rawweek,re.I)
         if not m:stats['semana_invalida']+=1;continue
         w=int(m.group(1)); score=str(r.get('S') or '').strip()
         if w<1 or w>53 or score not in ('0','1'):stats['linha_invalida']+=1;continue
